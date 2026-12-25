@@ -3,9 +3,9 @@ use std::io::Write;
 use std::process;
 mod auxiliary;
 mod exploit;
+mod module;
 mod payload;
 mod post_exploit;
-use auxiliary::auxiliary1::IP_LOCAL;
 
 fn main() {
     let mut buffer = String::new();
@@ -24,7 +24,7 @@ fn main() {
             eprintln!("IO erreur  :{}", e);
             process::exit(3);
         }
-        println!("you tiped  :{} , {}", buffer.trim(), IP_LOCAL);
+        println!("you tiped  :{} ", buffer.trim());
     }
 
     return;
