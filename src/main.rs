@@ -6,6 +6,7 @@ mod exploit;
 mod module;
 mod payload;
 mod post_exploit;
+mod registry;
 
 fn main() {
     let mut buffer = String::new();
