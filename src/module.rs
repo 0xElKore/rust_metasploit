@@ -20,5 +20,6 @@ pub type Result<T> = std::result::Result<T, ModuleError>;
 pub trait Module {
     fn name(&self) -> &str;
     fn description(&self) -> &str;
-    fn run(&mut self) -> Result<()>;
+    //fn run(&mut self) -> Result<()>;
+    fn run(&self);
 }

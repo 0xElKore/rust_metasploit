@@ -1,6 +1,3 @@
-use std::io;
-use std::io::Write;
-use std::process;
 mod auxiliary;
 mod exploit;
 mod module;
@@ -8,25 +5,47 @@ mod payload;
 mod post_exploit;
 mod registry;
 
+use registry::Registry;
+use std::io::{self, Write};
+use std::process;
+
 fn main() {
+    let registry = Registry::new();
     let mut buffer = String::new();
+
     println!("Welcome to Rust MetaSploit");
 
-    while buffer.trim() != "exit" {
-        buffer.clear();
+    loop {
         print!("Rustsploit > ");
-
         if let Err(e) = io::stdout().flush() {
-            eprintln!("error IO {}", e);
+            eprintln!("IO error: {}", e);
             process::exit(2);
         }
 
-        if let Err(e) = io::stdin().read_line(&mut buffer) {
-            eprintln!("IO erreur  :{}", e);
-            process::exit(3);
+        buffer.clear();
+        match io::stdin().read_line(&mut buffer) {
+            Ok(0) => break, // EOF (Ctrl+D)
+            Ok(_) => {
+                let input = buffer.trim();
+                if input.is_empty() {
+                    continue;
+                }
+                if input == "exit" {
+                    break;
+                }
+                run(input, &registry);
+            }
+            Err(e) => {
+                eprintln!("IO error: {}", e);
+                process::exit(3);
+            }
         }
-        println!("you tiped  :{} ", buffer.trim());
     }
+}
 
-    return;
+fn run(input: &str, registry: &Registry) {
+    match registry.get(input) {
+        Some(module) => module.run(),
+        None => eprintln!("module not found"),
+    }
 }

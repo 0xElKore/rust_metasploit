@@ -1,3 +1,4 @@
+use crate::auxiliary::tcp_scanner::TcpScanner;
 use crate::module::Module;
 use std::collections::HashMap;
 
@@ -6,10 +7,22 @@ pub struct Registry {
 }
 
 impl Registry {
+    /// Initialise le registre et y enregistre tous les modules disponibles.
     pub fn new() -> Self {
-        Self {
+        let mut registry: Registry = Self {
             modules: HashMap::new(),
+        };
+
+        let modules: Vec<Box<dyn Module>> = vec![
+            Box::new(TcpScanner::new()),
+            // Box::new(VsftpdExploit::new()) // exemple
+        ];
+
+        for module in modules {
+            registry.register(module);
         }
+
+        registry
     }
 
     pub fn register(&mut self, module: Box<dyn Module>) {
