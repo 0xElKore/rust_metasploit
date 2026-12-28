@@ -4,6 +4,7 @@ mod module;
 mod payload;
 mod post_exploit;
 mod registry;
+mod utils;
 
 use registry::Registry;
 use std::io::{self, Write};
@@ -33,7 +34,7 @@ fn main() {
                 if input == "exit" {
                     break;
                 }
-                run(input, &registry);
+                handle_input(input, &registry);
             }
             Err(e) => {
                 eprintln!("IO error: {}", e);
@@ -43,7 +44,7 @@ fn main() {
     }
 }
 
-fn run(input: &str, registry: &Registry) {
+fn handle_input(input: &str, registry: &Registry) {
     match registry.get(input) {
         Some(module) => module.run(),
         None => eprintln!("module not found"),

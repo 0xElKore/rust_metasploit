@@ -14,7 +14,7 @@ impl Registry {
         };
 
         let modules: Vec<Box<dyn Module>> = vec![
-            Box::new(TcpScanner::new()),
+            Box::new(TcpScanner::default()),
             // Box::new(VsftpdExploit::new()) // exemple
         ];
 
