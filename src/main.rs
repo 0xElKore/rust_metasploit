@@ -6,6 +6,7 @@ mod post_exploit;
 mod registry;
 mod utils;
 
+use crate::module::Module;
 use registry::Registry;
 use std::io::{self, Write};
 use std::process;
@@ -15,7 +16,7 @@ use crate::module::ModuleError;
 struct AppState {
     registry: Registry,
     active_name: Option<String>,
-    active_module: Option<Box<dyn module::Module>>,
+    active_module: Option<Box<dyn Module>>,
 }
 enum Command {
     Use,
@@ -86,13 +87,36 @@ fn handle_input(key: &str, value: &str, state: &mut AppState) -> bool {
             _ => eprintln!("unknown list target '{value}' (expected: keys, modules, args)"),
         },
         Some(Command::Use) => {
-            if let mut Some(module) = state.registry.get_mut(value) {
-                state.active_module = module;
-                state.active_name= ##########################################:/ coninue her
+            if let Some(module) = state.registry.create(value) {
+                state.active_name = Some(module.name().to_string());
+                state.active_module = Some(module);
             } else {
                 eprintln!("module introuvable");
             }
         }
+        Some(Command::Set) => match state.active_module.as_mut() {
+            Some(module) => {
+                let Some((param_key, param_val)) = value.split_once(' ') else {
+                    eprintln!("usage: set <arg> <value>");
+                    return false;
+                };
+                let param_val = param_val.trim();
+                match module.set_param(param_key, param_val) {
+                    Ok(()) => println!("{param_key} => {param_val}"),
+                    Err(e) => eprintln!("{e}"),
+                }
+            }
+            None => eprintln!("Aucun module actif."),
+        },
+        Some(Command::Run) => match state.active_module.as_mut() {
+            Some(m) => {
+                if let Err(e) = m.run() {
+                    eprintln!("{e}");
+                }
+            }
+            None => eprintln!("Aucun module actif."),
+        },
+        _ => eprintln!("{}", ModuleError::InvalidOption(key.to_string())),
     }
     false
 }

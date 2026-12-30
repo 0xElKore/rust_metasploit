@@ -3,7 +3,7 @@ use crate::module::Module;
 use std::collections::HashMap;
 
 pub struct Registry {
-    modules: HashMap<String, Box<dyn Module>>,
+    modules: HashMap<String, fn() -> Box<dyn Module>>,
 }
 
 impl Registry {
@@ -13,9 +13,9 @@ impl Registry {
             modules: HashMap::new(),
         };
 
-        let modules: Vec<Box<dyn Module>> = vec![
-            Box::new(TcpScanner::default()),
-            // Box::new(VsftpdExploit::new()) // exemple
+        let modules: Vec<fn() -> Box<dyn Module>> = vec![
+            || Box::new(TcpScanner::default()),
+            // || Box::new(VsftpdExploit::new()), // exemple
         ];
 
         for module in modules {
@@ -25,16 +25,14 @@ impl Registry {
         registry
     }
 
-    pub fn register(&mut self, module: Box<dyn Module>) {
-        self.modules.insert(module.name().to_string(), module);
+    pub fn register(&mut self, module_fn: fn() -> Box<dyn Module>) {
+        let instance = module_fn();
+        let name = instance.name().to_string();
+        self.modules.insert(name, module_fn);
     }
 
-    pub fn get(&self, name: &str) -> Option<&dyn Module> {
-        if let Some(m) = self.modules.get(name) {
-            Some(m.as_ref())
-        } else {
-            None
-        }
+    pub fn create(&self, name: &str) -> Option<Box<dyn Module>> {
+        self.modules.get(name).map(|factory| factory())
     }
 
     // pub fn get_mut(&mut self, name: &str) -> Option<&mut dyn Module> {

@@ -61,15 +61,21 @@ impl Module for TcpScanner {
             "THREADS" => {
                 let value = value
                     .parse::<u16>()
-                    .map_err(|_| ModuleError::ParsingError("erreur parsing threads".to_string()))?;
+                    .map_err(|_| ModuleError::ParsingError(key.to_string()))?;
                 self.threads = value;
                 Ok(())
             }
-            _ => Err(ModuleError::InvalidOption("argument invalide ".to_string())),
+            _ => Err(ModuleError::InvalidOption(key.to_string())),
         }
     }
 
     fn run(&mut self) -> Result<()> {
+        println!(
+            "Scanning {} ({} ports, {} threads)...",
+            self.rhost,
+            self.rports.len(),
+            self.threads
+        );
         if self.rports.is_empty() {
             return Err(ModuleError::MissingOption(
                 "ports a scanner introuvable ".to_string(),
@@ -103,6 +109,7 @@ impl Module for TcpScanner {
         for handle in handles {
             let _ = handle.join();
         }
+        println!("scan terminé");
         Ok(())
     }
 }
