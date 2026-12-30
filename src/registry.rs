@@ -37,13 +37,13 @@ impl Registry {
         }
     }
 
-    pub fn get_mut(&mut self, name: &str) -> Option<&mut dyn Module> {
-        if let Some(m) = self.modules.get_mut(name) {
-            Some(m.as_mut())
-        } else {
-            None
-        }
-    }
+    // pub fn get_mut(&mut self, name: &str) -> Option<&mut dyn Module> {
+    //     if let Some(m) = self.modules.get_mut(name) {
+    //         Some(m.as_mut())
+    //     } else {
+    //         None
+    //     }
+    // }
 
     pub fn list(&self, prefix: &str) -> Vec<&str> {
         self.modules

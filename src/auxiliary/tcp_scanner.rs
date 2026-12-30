@@ -1,6 +1,9 @@
 use crate::module::{Module, ModuleError, Result};
 use crate::utils::{parse_ipv4, parse_ports};
-use std::net::Ipv4Addr;
+
+use std::net::{Ipv4Addr, SocketAddr, TcpStream};
+use std::thread;
+use std::time::Duration;
 
 pub struct TcpScanner {
     rhost: Ipv4Addr,
@@ -21,7 +24,7 @@ impl Default for TcpScanner {
     fn default() -> Self {
         Self {
             rhost: Ipv4Addr::LOCALHOST,
-            rports: (0..=1000).collect(),
+            rports: (1..=1000).collect(),
             threads: 10,
         }
     }
@@ -67,8 +70,53 @@ impl Module for TcpScanner {
     }
 
     fn run(&mut self) -> Result<()> {
-        // a implementer
+        if self.rports.is_empty() {
+            return Err(ModuleError::MissingOption(
+                "ports a scanner introuvable ".to_string(),
+            ));
+        } else if self.threads == 0 {
+            return Err(ModuleError::InvalidOption(
+                "ne peux pas etre un zero".to_string(),
+            ));
+        }
 
+        let chunk_size = self.rports.len().div_ceil(usize::from(self.threads));
+        let mut chunks = self.rports.chunks(chunk_size);
+        let mut handles = Vec::new();
+
+        for _ in 0..self.threads {
+            let Some(chunk) = chunks.next() else {
+                break;
+            };
+            let chunk = chunk.to_vec();
+            let ip = self.rhost;
+
+            let handle = thread::spawn(move || {
+                for port in chunk {
+                    let _ = scan_port(ip, port);
+                }
+            });
+
+            handles.push(handle);
+        }
+
+        for handle in handles {
+            let _ = handle.join();
+        }
         Ok(())
+    }
+}
+
+fn scan_port(ip: Ipv4Addr, port: u16) -> Result<()> {
+    let timeout = Duration::from_millis(200);
+    let addr = SocketAddr::from((ip, port));
+    match TcpStream::connect_timeout(&addr, timeout) {
+        Ok(_) => {
+            println!("{}:{} is open", ip, port);
+            Ok(())
+        }
+        Err(_) => Err(ModuleError::ExecutionFailed(
+            "tcp connexion erreur".to_string(),
+        )),
     }
 }
